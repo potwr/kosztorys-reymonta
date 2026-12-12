@@ -3,18 +3,19 @@ import type { Category, Data, Table, ViewProps } from '../types'
 import { parseAmount } from '../lib/format'
 import { toCsv } from '../lib/csv'
 import { Sheet } from '../ui/Sheet'
+import { CategoryList } from './CategoryList'
 import './more.css'
 
 type Actions = ViewProps['actions']
 
 export function MoreView({ data, all, actions }: ViewProps) {
   return (
-    <>
+    <div className="more-root">
       <BudgetSection budget={data.settings.budget} actions={actions} />
       <CategoriesSection data={data} actions={actions} />
       <TrashSection all={all} actions={actions} />
       <ExportSection data={data} />
-    </>
+    </div>
   )
 }
 
@@ -60,23 +61,12 @@ function CategoriesSection({ data, actions }: { data: Data; actions: Actions }) 
   const cats = [...data.categories].sort((a, b) => a.position - b.position)
   const nextPosition = cats.reduce((m, c) => Math.max(m, c.position), 0) + 1
   const [editing, setEditing] = useState<Category | 'new' | null>(null)
-  const editingIndex = editing && editing !== 'new' ? cats.findIndex((c) => c.id === editing.id) : -1
 
   return (
     <section className="pad">
       <h2>Kategorie</h2>
-      <div className="card">
-        {cats.length === 0 && <p className="empty muted">Brak kategorii.</p>}
-        {cats.map((c) => (
-          <button key={c.id} type="button" className="line" onClick={() => setEditing(c)}>
-            <span className="wrap">
-              <span className="cat-dot" style={{ background: c.color }} aria-hidden="true" />
-              {c.name}
-            </span>
-            {c.in_contract && <small>objęta harmonogramem</small>}
-          </button>
-        ))}
-      </div>
+      {cats.length > 1 && <p className="muted">Przeciągnij za uchwyt, aby zmienić kolejność.</p>}
+      <CategoryList cats={cats} actions={actions} onEdit={setEditing} />
       <div className="more-actions">
         <button type="button" className="btn" onClick={() => setEditing('new')}>+ Dodaj kategorię</button>
       </div>
@@ -86,8 +76,6 @@ function CategoriesSection({ data, actions }: { data: Data; actions: Actions }) 
           key={editing === 'new' ? 'new' : editing.id}
           category={editing === 'new' ? null : editing}
           position={nextPosition}
-          up={editingIndex > 0 ? cats[editingIndex - 1] : undefined}
-          down={editingIndex >= 0 && editingIndex < cats.length - 1 ? cats[editingIndex + 1] : undefined}
           actions={actions}
           onClose={() => setEditing(null)}
         />
@@ -96,11 +84,9 @@ function CategoriesSection({ data, actions }: { data: Data; actions: Actions }) 
   )
 }
 
-function CategorySheet({ category, position, up, down, actions, onClose }: {
+function CategorySheet({ category, position, actions, onClose }: {
   category: Category | null
   position: number
-  up?: Category
-  down?: Category
   actions: Actions
   onClose: () => void
 }) {
@@ -123,16 +109,6 @@ function CategorySheet({ category, position, up, down, actions, onClose }: {
       color,
       in_contract: inContract,
     })
-    setBusy(false)
-    if (ok) onClose()
-  }
-
-  // Swap positions with the neighbour; stays open on failure so the form is kept.
-  const move = async (other: Category) => {
-    if (!category) return
-    setBusy(true)
-    const first = await actions.save('categories', { id: category.id, position: other.position })
-    const ok = first && (await actions.save('categories', { id: other.id, position: category.position }))
     setBusy(false)
     if (ok) onClose()
   }
@@ -168,8 +144,6 @@ function CategorySheet({ category, position, up, down, actions, onClose }: {
         <button type="button" className="btn" disabled={busy} onClick={() => void save()}>Zapisz</button>
         {category && (
           <>
-            <button type="button" className="btn ghost" disabled={busy || !up} onClick={() => up && void move(up)}>Przenieś wyżej</button>
-            <button type="button" className="btn ghost" disabled={busy || !down} onClick={() => down && void move(down)}>Przenieś niżej</button>
             <button type="button" className="btn danger" disabled={busy} onClick={() => void remove()}>Usuń (do kosza)</button>
           </>
         )}

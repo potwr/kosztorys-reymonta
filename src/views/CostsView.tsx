@@ -36,41 +36,45 @@ export function CostsView({ data, actions }: ViewProps) {
 
   return (
     <div className="b">
-      <header className="c-head">
-        <p className="sub">{over ? 'Przekroczone o' : `Zostaje z ${zl(budget)}`}</p>
-        <p className={over ? 'big num bad' : 'big num'}>{zl(Math.abs(left))}</p>
-        <p className="sub">Razem {zl(total.mid)}, widełki {zlRange(total.min, total.max)}</p>
-        <div className="fan" aria-hidden="true">
-          {categories.map((c) => (
-            <i key={c.id} title={c.name} style={{ width: pct(sums.get(c.id)!.mid), background: c.color }} />
-          ))}
-          {left > 0 && <i className="rest" style={{ width: pct(left) }} />}
-        </div>
-      </header>
-
-      <div className="c-body">
-        {rooms.length > 0 && (
-          <div className="chips-row" role="group" aria-label="Filtr według pokoju">
-            <button type="button" className="chip" aria-pressed={activeRoom === null} onClick={() => setRoom(null)}>Wszystkie</button>
-            {rooms.map((r) => (
-              <button key={r} type="button" className="chip" aria-pressed={activeRoom === r} onClick={() => setRoom(r)}>{r}</button>
+      <div className="c-side">
+        <header className="c-head">
+          <p className="sub">{over ? 'Przekroczone o' : `Zostaje z ${zl(budget)}`}</p>
+          <p className={over ? 'big num bad' : 'big num'}>{zl(Math.abs(left))}</p>
+          <p className="sub">Razem {zl(total.mid)}, widełki {zlRange(total.min, total.max)}</p>
+          <div className="fan" aria-hidden="true">
+            {categories.map((c) => (
+              <i key={c.id} title={c.name} style={{ width: pct(sums.get(c.id)!.mid), background: c.color }} />
             ))}
+            {left > 0 && <i className="rest" style={{ width: pct(left) }} />}
           </div>
-        )}
-        {total.unpriced > 0 && <p className="notice">{positions(total.unpriced)} bez wyceny</p>}
+        </header>
+
+        <div className="c-body">
+          {rooms.length > 0 && (
+            <div className="chips-row" role="group" aria-label="Filtr według pokoju">
+              <button type="button" className="chip" aria-pressed={activeRoom === null} onClick={() => setRoom(null)}>Wszystkie</button>
+              {rooms.map((r) => (
+                <button key={r} type="button" className="chip" aria-pressed={activeRoom === r} onClick={() => setRoom(r)}>{r}</button>
+              ))}
+            </div>
+          )}
+          {total.unpriced > 0 && <p className="notice">{positions(total.unpriced)} bez wyceny</p>}
+        </div>
       </div>
 
-      {categories.map((c) => (
-        <Band
-          key={c.id}
-          category={c}
-          shown={items.filter((i) => i.category_id === c.id && (activeRoom === null || i.room?.trim() === activeRoom))}
-          sum={sums.get(c.id)!}
-          variants={variants}
-          onOpen={(itemId) => setEditor({ itemId, categoryId: null })}
-          onAdd={() => setEditor({ itemId: null, categoryId: c.id })}
-        />
-      ))}
+      <div className="c-bands">
+        {categories.map((c) => (
+          <Band
+            key={c.id}
+            category={c}
+            shown={items.filter((i) => i.category_id === c.id && (activeRoom === null || i.room?.trim() === activeRoom))}
+            sum={sums.get(c.id)!}
+            variants={variants}
+            onOpen={(itemId) => setEditor({ itemId, categoryId: null })}
+            onAdd={() => setEditor({ itemId: null, categoryId: c.id })}
+          />
+        ))}
+      </div>
 
       {editor && (
         <ItemSheet

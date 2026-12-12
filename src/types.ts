@@ -20,6 +20,8 @@ export type Actions = {
   /** Soft delete: sets deleted_at. */
   remove: (table: Exclude<Table, 'settings'>, id: string) => Promise<boolean>
   restore: (table: Exclude<Table, 'settings'>, id: string) => Promise<boolean>
+  /** Writes position 1..n in the given order. Resolves false and shows an error banner on failure. */
+  reorder: (table: 'categories', ids: string[]) => Promise<boolean>
   /** Product photo URL read from a shop page, or null. */
   fetchImage: (url: string) => Promise<string | null>
 }

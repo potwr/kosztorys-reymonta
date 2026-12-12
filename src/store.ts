@@ -99,6 +99,14 @@ export function useStore(key: string) {
       },
       remove: async (table, id) => done((await db.from(table).update({ deleted_at: new Date().toISOString() }).eq('id', id)).error?.message),
       restore: async (table, id) => done((await db.from(table).update({ deleted_at: null }).eq('id', id)).error?.message),
+      reorder: async (table, ids) => {
+        const results = await Promise.all(ids.map((id, i) => db.from(table).update({ position: i + 1 }).eq('id', id).select('id')))
+        const failed = results.find((r) => r.error || !r.data?.length)
+        if (!failed) return done(undefined)
+        // Some rows may already be written: show what the database holds before the error.
+        await reload()
+        return done(failed.error?.message ?? 'brak dostępu do wiersza')
+      },
       fetchImage: async (url) => {
         const { data, error } = await db.functions.invoke('og-image', { body: { url }, headers: { 'x-app-key': key } })
         return error ? null : ((data as { image: string | null }).image ?? null)

@@ -39,3 +39,14 @@
 .vform h4{font-size:15px;font-weight:600}
 .vform .btn.ghost{margin-top:12px}
 .vpreview{width:112px;margin-top:10px}
+
+@media (min-width:960px){
+  .b{display:grid;grid-template-columns:340px minmax(0,1fr);gap:24px;align-items:start}
+  .c-side{position:sticky;top:0;max-height:100dvh;overflow-y:auto}
+  .c-head{padding-inline:0}
+  .c-body{padding:0 0 24px}
+  .chips-row{flex-wrap:wrap}
+  .c-bands{padding-top:24px}
+  .c-bands .swatch{border-radius:14px;margin:0 0 12px}
+  .vars{flex-wrap:wrap}
+}

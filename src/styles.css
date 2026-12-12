@@ -43,3 +43,12 @@ h1{font-size:22px}h2{font-size:19px;font-weight:600}
 .sheet::backdrop{background:rgb(32 32 40 / .5)}
 .sheet-body{padding:16px 18px calc(24px + env(safe-area-inset-bottom))}
 @media (min-width:700px){.sheet{margin:auto;border-radius:18px}}
+/* Desktop: tabs become a left sidebar, views get the full width. Per-view columns live in each view's css. */
+@media (min-width:960px){
+  .tabs{top:0;right:auto;width:200px;display:flex;flex-direction:column;gap:4px;padding:24px 12px}
+  .tabs button{text-align:left;padding:10px 14px;border-radius:10px}
+  .tabs button[aria-current=page]{background:rgb(255 255 255 / .12)}
+  main{max-width:none;margin:0 0 0 200px;padding:0 24px 40px}
+  main>*{max-width:1200px;margin-inline:auto}
+  .banner{margin-left:200px}
+}

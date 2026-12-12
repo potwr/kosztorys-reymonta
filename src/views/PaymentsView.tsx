@@ -43,7 +43,7 @@ export function PaymentsView({ data, actions }: ViewProps) {
   }
 
   return (
-    <>
+    <div className="pay-root">
       <section className="pad">
         <h1>Do zapłaty z harmonogramu</h1>
         <p className="big num">{zlExact(unpaidSum)}</p>
@@ -99,7 +99,7 @@ export function PaymentsView({ data, actions }: ViewProps) {
           onClose={() => setEditing(null)}
         />
       )}
-    </>
+    </div>
   )
 }
 
