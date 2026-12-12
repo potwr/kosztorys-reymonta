@@ -1,0 +1,32 @@
+/* Charts view: plain HTML bars. Colors come from category.color (inline) or the shared ink/muted tokens. */
+.ch-root{display:grid;gap:28px}
+.ch-section h2{margin-bottom:8px}
+.ch-track{position:relative;height:14px;background:var(--soft);border-radius:4px;overflow:hidden}
+.ch-track-tall{height:28px;border-radius:6px}
+/* Full-to-max segment: translucent category color (or neutral ink for budget). */
+.ch-range{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb, var(--ink) 28%, transparent)}
+/* Solid segment from 0 to min; 2px surface ring separates it from the lighter range. */
+.ch-min{position:absolute;left:0;top:0;bottom:0;background:var(--ink);box-shadow:2px 0 0 var(--bg)}
+.ch-marker{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;background:var(--bad);border-radius:2px}
+.ch-budget-axis{position:relative;height:20px;margin-top:4px;font-size:12px;color:var(--muted)}
+.ch-budget-axis span{position:absolute;top:0;white-space:nowrap}
+.ch-budget-axis span:first-child{left:0}
+.ch-budget-mark{transform:translateX(-50%);color:var(--bad);font-weight:600}
+.ch-budget-end{right:0}
+.ch-values{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.ch-values div{background:var(--soft);border-radius:8px;padding:8px}
+.ch-values dt{font-size:12px;color:var(--muted)}
+.ch-values dd{font-weight:600;font-size:14px}
+.ch-status{margin-top:10px;font-size:14px}
+.ch-rows{list-style:none;display:grid;gap:12px}
+.ch-row-label{font-size:14px;margin-bottom:4px;flex-wrap:wrap}
+.ch-unpriced{margin-top:12px;font-size:13px}
+.ch-badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:12px;background:var(--ink);color:#fff;font-size:11px;font-weight:600;vertical-align:middle}
+/* Paid: solid ink fill. Unpaid: lighter, dashed outline, no fill. */
+.ch-bar{height:100%;border-radius:4px}
+.ch-bar-paid{background:var(--ink)}
+.ch-bar-unpaid{background:transparent;outline:1.5px dashed var(--muted);outline-offset:-1.5px}
+.ch-row .ch-track{background:transparent;outline:0}
+.ch-row .ch-track:has(.ch-bar-unpaid){background:var(--soft)}
+.ch-cum{font-size:12px;margin-top:4px}
+.ch-root .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

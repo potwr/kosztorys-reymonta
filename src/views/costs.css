@@ -1,0 +1,41 @@
+/* Koszty view, direction B "Próbnik farb". Shared swatch/card/line/photo rules live in src/styles.css. */
+.b{background:#fff;font-family:'Bricolage Grotesque',sans-serif;color:var(--ink)}
+.c-head{padding:30px 18px 16px}
+.c-head .sub{font-size:14px;color:var(--muted)}
+.c-head .big{font-size:44px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.c-head .big.bad{color:var(--bad)}
+.fan{display:flex;height:64px;margin-top:16px;gap:2px}
+.fan i{display:block;min-width:0;border-radius:4px 4px 0 0}
+.fan i.rest{background:repeating-linear-gradient(45deg,#ddd 0 3px,#fff 3px 6px)}
+.c-body{padding:0 18px}
+.chips-row{display:flex;gap:8px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
+.chips-row .chip{white-space:nowrap}
+.c-body .notice{margin-top:12px}
+.swatch{padding-bottom:18px}
+.band-head{font-size:19px;font-weight:600}
+.band-head h2{font-size:19px;font-weight:600}
+.add-item{margin-top:10px;width:100%;border:0;border-radius:10px;padding:10px 14px;min-height:44px;background:rgb(255 255 255 / .9);color:#202028;font-weight:600}
+.item{border-bottom:1px solid var(--line)}
+.card .item:last-child{border-bottom:0}
+.item .line{border-bottom:0}
+.item .vars{padding-bottom:10px}
+.vars{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.vth{flex:0 0 112px;font-size:11px;line-height:1.3}
+.vth .photo{width:112px}
+.vth.on .photo{border:3px solid var(--ink)}
+.vth span{display:block;margin-top:4px}
+.photo.ph{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.form-error{color:var(--bad);font-size:13px;margin-top:12px}
+.form-actions{margin-top:18px}
+.vsection{margin-top:24px;border-top:2px solid var(--line);padding-top:12px}
+.vsection h3{font-size:17px;font-weight:600}
+.vrow{display:grid;grid-template-columns:112px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.vrow .photo{width:112px}
+.vrow a{display:inline-block;margin-top:4px;font-size:13px;color:#2e5e8c}
+.vrow .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.vrow .acts .btn{min-height:36px;padding:6px 12px;font-size:13px}
+.vform{margin-top:12px;padding:12px;border-radius:12px;background:var(--soft)}
+.vform h4{font-size:15px;font-weight:600}
+.vform .btn.ghost{margin-top:12px}
+.vpreview{width:112px;margin-top:10px}

@@ -1,0 +1,10 @@
+node_modules
+dist
+design
+.impeccable
+.app-secret
+LINK.txt
+.DS_Store
+*.xlsx
+*.pdf
+.claude

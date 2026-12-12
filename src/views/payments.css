@@ -1,0 +1,8 @@
+.pt0{padding-top:0}
+.pay-line{align-items:center}
+.pay-check{width:22px;height:22px;flex:none;accent-color:var(--ink)}
+.pay-main{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;text-align:left}
+.pay-main strong{font-weight:600}
+.pay-overdue,.pay-overdue small{color:var(--bad)}
+.pay-add{margin-top:12px}
+.pay-actions{margin-top:18px}

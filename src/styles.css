@@ -1,0 +1,43 @@
+/* Shared "paint swatch" design system. Views use these classes; view-specific rules go in their own css file. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#202028;--muted:#5b5b66;--line:#e8e8ec;--bg:#fff;--soft:#f4f4f6;--bad:#a3341f}
+body{font-family:'Bricolage Grotesque',system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.4}
+main{max-width:620px;margin:0 auto;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2e5e8c;outline-offset:2px}
+h1{font-size:22px}h2{font-size:19px;font-weight:600}
+.pad{padding:20px 18px}
+.big{font-size:44px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.muted{color:var(--muted);font-size:13px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* Category band: set background (category color) and color (text) inline; .card sits inside. */
+.swatch{padding:16px 18px;margin-top:2px}
+.card{background:#fff;color:var(--ink);border-radius:10px;margin-top:10px;padding:4px 12px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:11px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.line:last-child{border-bottom:0}
+.line small{display:block;font-size:12px;color:var(--muted)}
+.line.off{opacity:.55}
+.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--ink);color:#fff;font-weight:600;min-height:44px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.danger{background:#fbeae6;color:var(--bad)}
+.chip{border:0;border-radius:20px;padding:8px 14px;background:var(--soft);font-size:13px}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.field{display:grid;gap:4px;margin-top:12px;font-size:13px;color:var(--muted)}
+.field input,.field select,.field textarea{font-size:16px;color:var(--ink);border:1px solid #c9c9d1;border-radius:10px;padding:10px 12px;background:#fff;width:100%;min-height:44px}
+.check{display:flex;gap:10px;align-items:center;margin-top:12px;min-height:32px}
+.check input{width:20px;height:20px;accent-color:var(--ink)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.notice{border:1.5px dashed #a35a1f;color:#7a3f0f;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px}
+.photo{aspect-ratio:4/3;width:100%;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px}
+.banner{position:sticky;top:0;z-index:5;background:var(--bad);color:#fff;padding:10px 18px}
+.empty{padding:40px 18px;text-align:center}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--ink);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{background:none;border:0;color:#c4c4cc;padding:12px 0;min-height:44px}
+.tabs button[aria-current=page]{color:#fff;font-weight:700}
+.sheet{border:0;padding:0;width:100%;max-width:560px;max-height:92dvh;margin:auto auto 0;border-radius:18px 18px 0 0;color:var(--ink)}
+.sheet::backdrop{background:rgb(32 32 40 / .5)}
+.sheet-body{padding:16px 18px calc(24px + env(safe-area-inset-bottom))}
+@media (min-width:700px){.sheet{margin:auto;border-radius:18px}}

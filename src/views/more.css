@@ -1,0 +1,4 @@
+.cat-dot{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid var(--line)}
+.more-actions{margin-top:12px}
+.more-info{margin-top:8px}
+.field input[type=color]{padding:4px;height:44px;width:100%}
