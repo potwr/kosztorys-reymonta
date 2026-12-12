@@ -3,16 +3,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SUPABASE_KEY, SUPABASE_URL } from './config'
 import type { Actions, Data } from './types'
 
-const STORAGE = 'kosztorys-key'
+const STORAGE = 'kosztorys-pass'
 
-/** The secret arrives as #k=... once, then lives in localStorage and leaves the address bar. */
-export function readKey(): string {
-  const fromHash = new URLSearchParams(location.hash.slice(1)).get('k')
-  if (fromHash) {
-    localStorage.setItem(STORAGE, fromHash)
-    history.replaceState(null, '', location.pathname + location.search)
-  }
-  return fromHash ?? localStorage.getItem(STORAGE) ?? ''
+/** What the device keeps and sends: SHA-256 of the password (HTTP headers cannot carry Polish characters). */
+export const readKey = () => localStorage.getItem(STORAGE) ?? ''
+
+export async function storePassword(password: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(password.trim().normalize('NFC')))
+  const key = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')
+  localStorage.setItem(STORAGE, key)
+  return key
 }
 
 async function channelName(key: string) {
@@ -59,6 +59,7 @@ export function useStore(key: string) {
       const check = await db.rpc('check_key')
       if (check.error) throw new Error(check.error.message)
       if (!check.data) return setDenied(true)
+      setDenied(false)
       setAll(await loadAll(db))
       setError('')
     } catch (e) {

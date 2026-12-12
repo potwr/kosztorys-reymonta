@@ -1,18 +1,37 @@
 import { useState } from 'react'
-import { readKey, useStore } from './store'
+import { readKey, storePassword, useStore } from './store'
 import { CostsView } from './views/CostsView'
 import { PaymentsView } from './views/PaymentsView'
 import { ChartsView } from './views/ChartsView'
 import { MoreView } from './views/MoreView'
 
 const TABS = [['costs', 'Koszty', CostsView], ['payments', 'Płatności', PaymentsView], ['charts', 'Wykresy', ChartsView], ['more', 'Więcej', MoreView]] as const
-const key = readKey()
 
 export function App() {
-  const { data, all, denied, error, actions } = useStore(key)
+  const [key, setKey] = useState(readKey)
+  if (!key) return <Login onKey={setKey} />
+  return <Main key={key} pass={key} onKey={setKey} />
+}
+
+function Login({ onKey, wrong }: { onKey: (key: string) => void; wrong?: boolean }) {
+  const [password, setPassword] = useState('')
+  return (
+    <main className="empty">
+      <h1>Kosztorys</h1>
+      <form onSubmit={async (e) => { e.preventDefault(); if (password.trim()) onKey(await storePassword(password)) }}>
+        <label className="field"><span>Hasło</span><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus required /></label>
+        {wrong && <p className="notice" role="alert">Złe hasło. Spróbuj ponownie.</p>}
+        <p><button type="submit" className="btn login-btn">Wejdź</button></p>
+      </form>
+    </main>
+  )
+}
+
+function Main({ pass, onKey }: { pass: string; onKey: (key: string) => void }) {
+  const { data, all, denied, error, actions } = useStore(pass)
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('costs')
 
-  if (!key || denied) return <main className="empty"><h1>Potrzebny pełny link</h1><p>Otwórz aplikację z linku, który zawiera klucz dostępu.</p></main>
+  if (denied) return <Login onKey={onKey} wrong />
   const View = TABS.find((t) => t[0] === tab)![2]
   return (
     <>
