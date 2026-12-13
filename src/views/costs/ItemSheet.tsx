@@ -127,6 +127,7 @@ export function ItemSheet({ data, itemId, defaultCategoryId, actions, onClose }:
           <select value={f.source} onChange={(e) => set('source', e.target.value as Item['source'])}>
             <option value="own">Własna</option>
             <option value="gm">GM Design</option>
+            <option value="termolit">Termolit</option>
           </select>
         </label>
         <div className="cols">

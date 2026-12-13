@@ -114,7 +114,7 @@ function ItemRow({ item, variants, onOpen }: { item: Item; variants: Variant[]; 
   const range = itemRange(item, own)
   const meta = [
     STATUS[item.status],
-    item.source === 'gm' ? 'GM Design' : null,
+    item.source === 'gm' ? 'GM Design' : item.source === 'termolit' ? 'Termolit' : null,
     item.room?.trim() || null,
     item.optional ? 'opcjonalne' : null,
     item.included ? null : 'nie liczę',

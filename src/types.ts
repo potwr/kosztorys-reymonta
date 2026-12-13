@@ -1,7 +1,7 @@
 export type Category = { id: string; name: string; color: string; position: number; in_contract: boolean; deleted_at: string | null }
 export type Item = {
   id: string; category_id: string; name: string; note: string | null; room: string | null
-  source: 'gm' | 'own'; price_min: number | null; price_max: number | null
+  source: 'gm' | 'own' | 'termolit'; price_min: number | null; price_max: number | null
   quantity: number | null; unit: string | null
   status: 'estimate' | 'confirmed' | 'paid'; actual: number | null
   included: boolean; optional: boolean; position: number; deleted_at: string | null
