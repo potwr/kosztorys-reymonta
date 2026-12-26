@@ -5,7 +5,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal() }, [])
   return (
-    <dialog ref={ref} className="sheet" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className="sheet" onClose={(e) => e.target === ref.current && onClose()} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="sheet-body">
         <header className="row"><h2>{title}</h2><button type="button" className="btn ghost" onClick={onClose}>Zamknij</button></header>
         {children}

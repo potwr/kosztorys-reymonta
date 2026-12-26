@@ -35,8 +35,6 @@
 .vrow a{display:inline-block;margin-top:4px;font-size:13px;color:#2e5e8c}
 .vrow .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .vrow .acts .btn{min-height:36px;padding:6px 12px;font-size:13px}
-.vform{margin-top:12px;padding:12px;border-radius:12px;background:var(--soft)}
-.vform h4{font-size:15px;font-weight:600}
 .vform .btn.ghost{margin-top:12px}
 .vpreview{width:112px;margin-top:10px}
 
