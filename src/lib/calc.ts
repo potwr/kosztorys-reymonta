@@ -74,3 +74,10 @@ export function summarize(items: Item[], variants: Variant[]): Summary {
     count: counted.length,
   }
 }
+
+/** Rooms A-Z, no room last. Sort is stable, so the query's position/name order holds within a room. */
+export function byRoom(a: Item, b: Item): number {
+  const x = a.room?.trim(), y = b.room?.trim()
+  if (!x || !y) return Number(!x) - Number(!y)
+  return x.localeCompare(y, 'pl')
+}

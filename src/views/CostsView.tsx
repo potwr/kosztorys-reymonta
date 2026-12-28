@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { itemRange, summarize } from '../lib/calc'
+import { byRoom, itemRange, summarize } from '../lib/calc'
 import { positions, zl, zlRange } from '../lib/format'
 import type { Category, Item, ViewProps, Variant } from '../types'
 import { ItemSheet } from './costs/ItemSheet'
@@ -81,7 +81,7 @@ export function CostsView({ data, actions }: ViewProps) {
           <Band
             key={c.id}
             category={c}
-            shown={items.filter((i) => i.category_id === c.id && (activeRoom === null || i.room?.trim() === activeRoom))}
+            shown={items.filter((i) => i.category_id === c.id && (activeRoom === null || i.room?.trim() === activeRoom)).sort(byRoom)}
             sum={sums.get(c.id)!}
             variants={variants}
             onOpen={(itemId) => setEditor({ itemId, categoryId: null })}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { itemRange, summarize } from './calc'
+import { byRoom, itemRange, summarize } from './calc'
 import type { Item, Variant } from '../types'
 
 const baseItem = (over: Partial<Item> = {}): Item => ({
@@ -203,5 +203,19 @@ describe('summarize', () => {
     expect(summarize(items, [])).toEqual({ min: 1, max: 2, mid: 1.5, unpriced: 0, count: 1 })
     const items2 = [baseItem({ id: 'a', price_min: 1, price_max: 2.01 })]
     expect(summarize(items2, []).mid).toBe(1.51)
+  })
+})
+
+describe('byRoom', () => {
+  it('sorts rooms A-Z (Polish), no room last, keeping incoming order within a room', () => {
+    const items = [
+      baseItem({ id: 'none1', room: null }),
+      baseItem({ id: 'z', room: 'Łazienka' }),
+      baseItem({ id: 'k1', room: 'Kuchnia' }),
+      baseItem({ id: 'none2', room: '  ' }),
+      baseItem({ id: 'k2', room: 'Kuchnia ' }),
+      baseItem({ id: 's', room: 'Salon' }),
+    ]
+    expect(items.sort(byRoom).map((i) => i.id)).toEqual(['k1', 'k2', 'z', 's', 'none1', 'none2'])
   })
 })
