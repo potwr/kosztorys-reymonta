@@ -15,11 +15,13 @@ export function App() {
 
 function Login({ onKey, wrong }: { onKey: (key: string) => void; wrong?: boolean }) {
   const [password, setPassword] = useState('')
+  const [empty, setEmpty] = useState(false)
   return (
     <main className="empty">
       <h1>Kosztorys</h1>
-      <form onSubmit={async (e) => { e.preventDefault(); if (password.trim()) onKey(await storePassword(password)) }}>
-        <label className="field"><span>Hasło</span><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus required /></label>
+      <form noValidate onSubmit={async (e) => { e.preventDefault(); setEmpty(!password.trim()); if (password.trim()) onKey(await storePassword(password)) }}>
+        <label className="field"><span>Hasło</span><input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus /></label>
+        {empty && <p className="form-error" role="alert">Wpisz hasło.</p>}
         {wrong && <p className="notice" role="alert">Złe hasło. Spróbuj ponownie.</p>}
         <p><button type="submit" className="btn login-btn">Wejdź</button></p>
       </form>

@@ -2,7 +2,11 @@ import { useState } from 'react'
 import type { Category, Data, Table, ViewProps } from '../types'
 import { parseAmount } from '../lib/format'
 import { toCsv } from '../lib/csv'
+import { ColorField } from '../ui/ColorField'
+import { Confirm } from '../ui/Confirm'
+import { Field } from '../ui/Field'
 import { Sheet } from '../ui/Sheet'
+import { useErrors } from '../ui/useErrors'
 import { CategoryList } from './CategoryList'
 import './more.css'
 
@@ -42,17 +46,15 @@ function BudgetSection({ budget, actions }: { budget: number; actions: Actions }
   return (
     <section className="pad">
       <h2>Budżet</h2>
-      <div className="card">
-        <label className="field">
-          <span>Budżet (zł)</span>
-          <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
-        </label>
-        {error && <p className="notice" role="alert">{error}</p>}
+      <form className="card" onSubmit={(e) => { e.preventDefault(); if (!busy) void save() }}>
+        <Field label="Budżet (zł)" error={error}>
+          <input inputMode="decimal" value={value} aria-invalid={!!error} onChange={(e) => setValue(e.target.value)} />
+        </Field>
         {info && <p className="muted more-info" role="status">{info}</p>}
         <div className="more-actions">
-          <button type="button" className="btn" disabled={busy} onClick={() => void save()}>Zapisz</button>
+          <button type="submit" className="btn" disabled={busy}>Zapisz</button>
         </div>
-      </div>
+      </form>
     </section>
   )
 }
@@ -90,35 +92,31 @@ function CategorySheet({ category, position, actions, onClose }: {
   actions: Actions
   onClose: () => void
 }) {
-  const [name, setName] = useState(category?.name ?? '')
-  const [color, setColor] = useState(category?.color ?? '#cccccc')
-  const [inContract, setInContract] = useState(category?.in_contract ?? false)
+  const [start] = useState(() => ({
+    name: category?.name ?? '', color: category?.color ?? '#cccccc', inContract: category?.in_contract ?? false,
+  }))
+  const [f, setF] = useState(start)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const { errors, check, root } = useErrors<'name'>()
+  const set = (patch: Partial<typeof start>) => setF((prev) => ({ ...prev, ...patch }))
 
   const save = async () => {
-    if (!name.trim()) {
-      setError('Podaj nazwę kategorii.')
-      return
-    }
-    setError('')
+    if (busy || !check({ name: !f.name.trim() && 'Podaj nazwę kategorii.' })) return
     setBusy(true)
     const ok = await actions.save('categories', {
       ...(category ? { id: category.id } : { position }),
-      name: name.trim(),
-      color,
-      in_contract: inContract,
+      name: f.name.trim(),
+      color: f.color,
+      in_contract: f.inContract,
     })
     setBusy(false)
     if (ok) onClose()
   }
 
+  const [asking, setAsking] = useState(false)
   const remove = async () => {
     if (!category) return
-    const sure = window.confirm(
-      `Usunąć kategorię „${category.name}”? Wszystkie pozycje w niej znikną z kosztorysu, dopóki nie przywrócisz kategorii z Kosza.`,
-    )
-    if (!sure) return
+    setAsking(false)
     setBusy(true)
     const ok = await actions.remove('categories', category.id)
     setBusy(false)
@@ -126,29 +124,36 @@ function CategorySheet({ category, position, actions, onClose }: {
   }
 
   return (
-    <Sheet title={category ? 'Kategoria' : 'Nowa kategoria'} onClose={onClose}>
-      <label className="field">
-        <span>Nazwa</span>
-        <input value={name} required onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label className="field">
-        <span>Kolor</span>
-        <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={inContract} onChange={(e) => setInContract(e.target.checked)} />
-        Pozycje objęte harmonogramem płatności
-      </label>
-      {error && <p className="notice" role="alert">{error}</p>}
-      <div className="wrap more-actions">
-        <button type="button" className="btn" disabled={busy} onClick={() => void save()}>Zapisz</button>
-        {category && (
-          <>
-            <button type="button" className="btn danger" disabled={busy} onClick={() => void remove()}>Usuń (do kosza)</button>
-          </>
-        )}
-      </div>
-    </Sheet>
+    <>
+      <Sheet
+        title={category ? 'Kategoria' : 'Nowa kategoria'}
+        onClose={onClose}
+        onSubmit={() => void save()}
+        dirty={JSON.stringify(f) !== JSON.stringify(start)}
+        footer={<button type="submit" className="btn" disabled={busy}>Zapisz</button>}
+      >
+        <div ref={root}>
+          <Field label="Nazwa" error={errors.name}>
+            <input value={f.name} aria-invalid={!!errors.name} onChange={(e) => set({ name: e.target.value })} />
+          </Field>
+          <ColorField label="Kolor" value={f.color} onChange={(color) => set({ color })} />
+          <label className="check">
+            <input type="checkbox" checked={f.inContract} onChange={(e) => set({ inContract: e.target.checked })} />
+            Pozycje objęte harmonogramem płatności
+          </label>
+          {category && <button type="button" className="btn danger sheet-delete" disabled={busy} onClick={() => setAsking(true)}>Usuń (do kosza)</button>}
+        </div>
+      </Sheet>
+      {asking && category && (
+        <Confirm
+          title={`Usunąć kategorię „${category.name}”?`}
+          message="Wszystkie pozycje w niej znikną z kosztorysu, dopóki nie przywrócisz kategorii z Kosza."
+          action="Usuń kategorię"
+          onConfirm={() => void remove()}
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </>
   )
 }
 

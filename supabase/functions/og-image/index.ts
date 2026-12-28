@@ -1,5 +1,7 @@
-// Supabase Edge Function: POST { url } -> 200 { image: string | null }
-// Fetches a public page and returns its og:image-like URL. Guarded by x-app-key and SSRF checks.
+// Supabase Edge Function: POST { url } -> 200 { image, title, price }, each null when not found.
+// Fetches a public product page and reads its picture, name and PLN price. Guarded by x-app-key and SSRF checks.
+
+import { attrs, decodeEntities, extractPrice, extractTitle, jsonLd, metaTags } from './extract.ts';
 
 const CORS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -28,9 +30,9 @@ Deno.serve(async (req: Request) => {
     }
     const body = await req.json().catch(() => null);
     const raw = typeof body?.url === 'string' ? body.url : '';
-    return json({ image: await findOgImage(raw) });
+    return json(await findPreview(raw));
   } catch {
-    return json({ image: null });
+    return json(EMPTY);
   }
 });
 
@@ -201,27 +203,6 @@ async function readCapped(res: Response): Promise<string> {
 
 // ---------- Extraction ----------
 
-function decodeEntities(s: string): string {
-  return s.replace(/&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi, (m, e: string) => {
-    const l = e.toLowerCase();
-    if (l[0] === '#') {
-      const cp = l[1] === 'x' ? parseInt(l.slice(2), 16) : parseInt(l.slice(1), 10);
-      return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
-    }
-    const named: Record<string, string> = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' };
-    return named[l] ?? m;
-  });
-}
-
-function attrs(tag: string): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const m of tag.matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
-    const k = m[1].toLowerCase();
-    if (!out.has(k)) out.set(k, m[2] ?? m[3] ?? '');
-  }
-  return out;
-}
-
 // Resolves a candidate against the final page URL; returns http(s) URLs only.
 function resolve(raw: string | null | undefined, base: URL): string | null {
   if (!raw) return null;
@@ -270,17 +251,7 @@ function ldImage(node: unknown, base: URL, depth: number): string | null {
 }
 
 function extractImage(html: string, base: URL): string | null {
-  // <meta property|name=... content=...>, first occurrence per key wins
-  const metas = new Map<string, string>();
-  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
-    const a = attrs(tag);
-    const content = a.get('content');
-    if (!content) continue;
-    for (const k of [a.get('property'), a.get('name')]) {
-      const key = k?.trim().toLowerCase();
-      if (key && !metas.has(key)) metas.set(key, content);
-    }
-  }
+  const metas = metaTags(html);
   for (const k of ['og:image:secure_url', 'og:image', 'twitter:image']) {
     const v = resolve(metas.get(k), base);
     if (v) return v;
@@ -296,22 +267,19 @@ function extractImage(html: string, base: URL): string | null {
   }
 
   // JSON-LD "image"
-  for (const m of html.matchAll(
-    /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi,
-  )) {
-    let data: unknown;
-    try {
-      data = JSON.parse(m[1]);
-    } catch {
-      continue;
-    }
+  for (const data of jsonLd(html)) {
     const v = ldImage(data, base, 0);
     if (v) return v;
   }
   return null;
 }
 
-async function findOgImage(raw: string): Promise<string | null> {
+type Preview = { image: string | null; title: string | null; price: number | null };
+
+const EMPTY: Preview = { image: null, title: null, price: null };
+
+async function findPreview(raw: string): Promise<Preview> {
   const page = await fetchPage(new URL(raw));
-  return page ? extractImage(page.html, page.url) : null;
+  if (!page) return EMPTY;
+  return { image: extractImage(page.html, page.url), title: extractTitle(page.html), price: extractPrice(page.html) };
 }

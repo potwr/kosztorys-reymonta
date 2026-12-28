@@ -1,49 +1,75 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type ClipboardEvent } from 'react'
+import { Field } from '../../ui/Field'
 import { Sheet } from '../../ui/Sheet'
+import { useErrors } from '../../ui/useErrors'
 import { parseAmount } from '../../lib/format'
 import type { Actions, Variant } from '../../types'
 import { Photo, checkNum, isHttp, nul, numStr } from './shared'
 
-type Props = { itemId: string; initial: Variant | null; actions: Actions; onDone: () => void }
+type Props = { itemId: string; unit: string | null; initial: Variant | null; actions: Actions; onDone: () => void }
 
-/** Add or edit one variant of an item, in its own dialog. Rendered beside the item form, never inside it. */
-export function VariantForm({ itemId, initial, actions, onDone }: Props) {
-  const [name, setName] = useState(initial?.name ?? '')
-  const [priceMin, setPriceMin] = useState(numStr(initial?.price_min))
-  const [priceMax, setPriceMax] = useState(numStr(initial?.price_max))
-  const [url, setUrl] = useState(initial?.url ?? '')
-  const [imageUrl, setImageUrl] = useState(initial?.image_url ?? '')
-  const [note, setNote] = useState(initial?.note ?? '')
+/** Add or edit one variant of an item, in its own dialog. A pasted shop link fills the empty fields. */
+export function VariantForm({ itemId, unit, initial, actions, onDone }: Props) {
+  const [start] = useState(() => ({
+    url: initial?.url ?? '', name: initial?.name ?? '', priceMin: numStr(initial?.price_min),
+    priceMax: numStr(initial?.price_max), imageUrl: initial?.image_url ?? '', note: initial?.note ?? '',
+  }))
+  const [f, setF] = useState(start)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [photoMsg, setPhotoMsg] = useState('')
+  const [fetching, setFetching] = useState(false)
+  const [linkMsg, setLinkMsg] = useState('')
+  const [manualPhoto, setManualPhoto] = useState(false)
+  const { errors, check, root } = useErrors<'name' | 'priceMin' | 'priceMax'>()
+  /** The link already asked about, so leaving the field does not ask again. */
+  const asked = useRef(start.url.trim())
+  const set = (patch: Partial<typeof start>) => setF((prev) => ({ ...prev, ...patch }))
 
-  async function pickPhoto() {
-    setBusy(true)
-    setPhotoMsg('')
-    try {
-      const img = await actions.fetchImage(url.trim())
-      if (img) setImageUrl(img)
-      else setPhotoMsg('Nie udało się pobrać zdjęcia, wklej adres ręcznie')
-    } finally {
-      setBusy(false)
-    }
+  /** `replacePhoto` overwrites the photo; text fields are only ever filled when empty. */
+  async function read(raw: string, replacePhoto: boolean) {
+    const link = raw.trim()
+    if (!isHttp(link)) return
+    asked.current = link
+    setFetching(true)
+    setLinkMsg('')
+    const found = await actions.fetchPreview(link).catch(() => null)
+    if (asked.current !== link) return
+    setFetching(false)
+    setF((prev) => ({
+      ...prev,
+      name: prev.name.trim() || !found?.title ? prev.name : found.title,
+      priceMin: prev.priceMin.trim() || prev.priceMax.trim() || !found?.price ? prev.priceMin : numStr(found.price),
+      imageUrl: found?.image && (replacePhoto || !prev.imageUrl.trim()) ? found.image : prev.imageUrl,
+    }))
+    if (!found?.image) setManualPhoto(true)
+    const missing = [!found?.title && 'nazwy', !found?.price && 'ceny', !found?.image && 'zdjęcia'].filter(Boolean)
+    if (missing.length) setLinkMsg(`Sklep nie podał: ${missing.join(', ')}. Uzupełnij ręcznie.`)
+    else setLinkMsg(unit ? `Sprawdź, czy cena jest za ${unit}.` : 'Sprawdź nazwę i cenę ze sklepu.')
   }
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  const readIfNew = (raw: string) => { if (raw.trim() !== asked.current) void read(raw, false) }
+
+  const paste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData('text').trim()
+    if (!isHttp(text)) return
     e.preventDefault()
-    if (!name.trim()) return setError('Podaj nazwę wariantu.')
-    if (!checkNum(priceMin) || !checkNum(priceMax)) return setError('Kwota musi być liczbą, np. 1 234,50.')
-    const min = parseAmount(priceMin)
-    const max = parseAmount(priceMax)
-    if (min !== null && max !== null && min > max) return setError('Kwota „od” nie może być większa niż „do”.')
-    setError('')
+    set({ url: text })
+    readIfNew(text)
+  }
+
+  async function submit() {
+    if (busy || fetching) return
+    const min = parseAmount(f.priceMin)
+    const max = parseAmount(f.priceMax)
+    const number = 'Wpisz liczbę, np. 1 234,50.'
+    const ok = check({
+      name: !f.name.trim() && 'Podaj nazwę wariantu.',
+      priceMin: !checkNum(f.priceMin) && number,
+      priceMax: !checkNum(f.priceMax) ? number : min !== null && max !== null && min > max && 'Mniej niż „od”.',
+    })
+    if (!ok) return
     setBusy(true)
     try {
-      const link = nul(url)
-      let image = nul(imageUrl)
-      if (link && isHttp(link) && !image) image = await actions.fetchImage(link)
-      const values = { name: name.trim(), price_min: min, price_max: max, url: link, image_url: image, note: nul(note) }
+      const values = { name: f.name.trim(), price_min: min, price_max: max, url: nul(f.url), image_url: nul(f.imageUrl), note: nul(f.note) }
       const row = initial ? { id: initial.id, ...values } : { item_id: itemId, selected: false, ...values }
       if (await actions.save('variants', row)) onDone()
     } finally {
@@ -51,26 +77,58 @@ export function VariantForm({ itemId, initial, actions, onDone }: Props) {
     }
   }
 
+  async function remove() {
+    if (!initial) return
+    setBusy(true)
+    try {
+      if (await actions.remove('variants', initial.id)) onDone()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const showPhotoField = manualPhoto || (!f.imageUrl && !f.url.trim())
+  const per = unit ? ` za ${unit}` : ''
+
   return (
-    <Sheet title={initial ? 'Edytuj wariant' : 'Nowy wariant'} onClose={onDone}>
-      <form className="vform" onSubmit={submit}>
-        <label className="field"><span>Nazwa</span><input value={name} onChange={(e) => setName(e.target.value)} required /></label>
+    <Sheet
+      title={initial ? 'Edytuj wariant' : 'Nowy wariant'}
+      onClose={onDone}
+      onSubmit={submit}
+      dirty={JSON.stringify(f) !== JSON.stringify(start)}
+      footer={<button type="submit" className="btn" disabled={busy || fetching}>{fetching ? 'Pobieram dane z linku…' : 'Zapisz wariant'}</button>}
+    >
+      <div ref={root}>
+        <Field label="Link do sklepu">
+          <input type="url" inputMode="url" value={f.url} onChange={(e) => set({ url: e.target.value })} onPaste={paste} onBlur={(e) => readIfNew(e.target.value)} />
+        </Field>
+        <p className="hint" role="status">{fetching ? 'Pobieram nazwę, cenę i zdjęcie…' : linkMsg || 'Po wklejeniu linku uzupełnię puste pola.'}</p>
+        <Field label="Nazwa" error={errors.name}>
+          <input value={f.name} aria-invalid={!!errors.name} onChange={(e) => set({ name: e.target.value })} />
+        </Field>
         <div className="cols">
-          <label className="field"><span>Kwota od</span><input inputMode="decimal" value={priceMin} onChange={(e) => setPriceMin(e.target.value)} /></label>
-          <label className="field"><span>do</span><input inputMode="decimal" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} /></label>
+          <Field label={`Cena od${per} (zł)`} error={errors.priceMin}>
+            <input inputMode="decimal" value={f.priceMin} aria-invalid={!!errors.priceMin} onChange={(e) => set({ priceMin: e.target.value })} />
+          </Field>
+          <Field label="do (zł)" error={errors.priceMax}>
+            <input inputMode="decimal" value={f.priceMax} aria-invalid={!!errors.priceMax} onChange={(e) => set({ priceMax: e.target.value })} />
+          </Field>
         </div>
-        <label className="field"><span>Link do sklepu</span><input inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
-        <button type="button" className="btn ghost" disabled={busy || !url.trim()} onClick={pickPhoto}>Pobierz zdjęcie z linku</button>
-        {photoMsg && <p className="form-error" role="alert">{photoMsg}</p>}
-        <div className="vpreview"><Photo key={imageUrl} src={nul(imageUrl)} /></div>
-        <label className="field"><span>Adres zdjęcia (opcjonalnie)</span><input inputMode="url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} /></label>
-        <label className="field"><span>Notatka</span><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="row form-actions">
-          <button type="button" className="btn ghost" disabled={busy} onClick={onDone}>Anuluj</button>
-          <button type="submit" className="btn" disabled={busy}>Zapisz wariant</button>
+        {f.imageUrl && <div className="vpreview"><Photo key={f.imageUrl} src={nul(f.imageUrl)} /></div>}
+        <div className="vform-photo">
+          {isHttp(f.url.trim()) && <button type="button" className="btn ghost" disabled={fetching} onClick={() => void read(f.url, true)}>Pobierz z linku</button>}
+          {!showPhotoField && <button type="button" className="btn ghost" onClick={() => setManualPhoto(true)}>Inny adres zdjęcia</button>}
         </div>
-      </form>
+        {showPhotoField && (
+          <Field label="Adres zdjęcia (opcjonalnie)">
+            <input inputMode="url" value={f.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} />
+          </Field>
+        )}
+        <Field label="Notatka">
+          <textarea rows={2} value={f.note} onChange={(e) => set({ note: e.target.value })} />
+        </Field>
+        {initial && <button type="button" className="btn danger sheet-delete" disabled={busy} onClick={() => void remove()}>Usuń (do kosza)</button>}
+      </div>
     </Sheet>
   )
 }

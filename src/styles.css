@@ -26,7 +26,7 @@ h1{font-size:22px}h2{font-size:19px;font-weight:600}
 .chip{border:0;border-radius:20px;padding:8px 14px;background:var(--soft);font-size:13px}
 .chip[aria-pressed=true]{background:var(--ink);color:#fff}
 .field{display:grid;gap:4px;margin-top:12px;font-size:13px;color:var(--muted)}
-.field input,.field select,.field textarea{font-size:16px;color:var(--ink);border:1px solid #c9c9d1;border-radius:10px;padding:10px 12px;background:#fff;width:100%;min-height:44px}
+.field input,.field textarea,.picker>button,.date-trigger{font-size:16px;color:var(--ink);border:1px solid #c9c9d1;border-radius:10px;padding:10px 12px;background:#fff;width:100%;min-height:44px}
 .check{display:flex;gap:10px;align-items:center;margin-top:12px;min-height:32px}
 .check input{width:20px;height:20px;accent-color:var(--ink)}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -39,9 +39,26 @@ h1{font-size:22px}h2{font-size:19px;font-weight:600}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--ink);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .tabs button{background:none;border:0;color:#c4c4cc;padding:12px 0;min-height:44px}
 .tabs button[aria-current=page]{color:#fff;font-weight:700}
-.sheet{border:0;padding:0;width:100%;max-width:560px;max-height:92dvh;margin:auto auto 0;border-radius:18px 18px 0 0;color:var(--ink)}
+.sheet{border:0;padding:0;width:100%;max-width:560px;max-height:92dvh;margin:auto auto 0;border-radius:18px 18px 0 0;color:var(--ink);overflow:hidden}
+.sheet[open]{display:flex;flex-direction:column}
 .sheet::backdrop{background:rgb(32 32 40 / .5)}
-.sheet-body{padding:16px 18px calc(24px + env(safe-area-inset-bottom))}
+.sheet-form{display:flex;flex-direction:column;flex:1;min-height:0}
+.sheet-head{flex:none;padding:12px 18px;border-bottom:1px solid var(--line)}
+.sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 18px 24px}
+.sheet-foot{flex:none;display:flex;justify-content:flex-end;gap:10px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sheet-foot .btn[type=submit]{flex:1}
+.btn:disabled{opacity:.55;cursor:default}
+.form-error{color:var(--bad);font-size:13px}
+p.form-error{margin-top:12px}
+.field [aria-invalid=true]{border-color:var(--bad)}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.sheet-delete{margin-top:24px;width:100%}
+/* Segmented choice: radios drawn as one control. */
+.seg{border:0;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:8px;padding:4px;background:var(--soft);border-radius:12px}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 6px;border-radius:9px;font-size:14px;text-align:center;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.seg label:has(:checked){background:var(--ink);color:#fff;font-weight:600}
+.seg label:has(:focus-visible){outline:3px solid #2e5e8c;outline-offset:2px}
 @media (min-width:700px){.sheet{margin:auto;border-radius:18px}}
 /* Desktop: tabs become a left sidebar, views get the full width. Per-view columns live in each view's css. */
 @media (min-width:960px){
@@ -52,3 +69,40 @@ h1{font-size:22px}h2{font-size:19px;font-weight:600}
   main>*{max-width:1200px;margin-inline:auto}
   .banner{margin-left:200px}
 }
+/* Own dropdowns, so nothing falls back to the system list. */
+.picker{position:relative;align-content:start}
+.picker>button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+.picker>button::after{content:'';flex:none;width:7px;height:7px;border:solid var(--ink);border-width:0 2px 2px 0;rotate:45deg;translate:0 -2px}
+.picker>button[aria-expanded=true]::after{rotate:225deg;translate:0 2px}
+.picker-list{position:absolute;z-index:2;top:100%;left:0;right:0;margin-top:4px;max-height:220px;overflow-y:auto;overscroll-behavior:contain;list-style:none;background:#fff;border:1px solid #c9c9d1;border-radius:10px;padding:4px;box-shadow:0 8px 24px rgb(32 32 40 / .16)}
+.picker-list li{display:flex;align-items:center;min-height:44px;padding:6px 10px;border-radius:7px;font-size:16px;color:var(--ink);overflow-wrap:anywhere;cursor:pointer}
+.picker-list li:hover,.picker-list li.active{background:var(--soft)}
+.picker-list li[aria-selected=true]{font-weight:700}
+.confirm{margin:auto;width:min(340px,calc(100% - 32px));border:0;border-radius:16px;padding:20px;color:var(--ink);box-shadow:0 16px 48px rgb(32 32 40 / .3)}
+.confirm::backdrop{background:rgb(32 32 40 / .5)}
+.confirm h2{overflow-wrap:anywhere}
+.confirm p{margin-top:8px;color:var(--muted)}
+.confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+/* Own calendar. */
+.date-trigger{text-align:left}
+.calendar{margin-top:4px;padding:8px;border:1px solid #c9c9d1;border-radius:12px;color:var(--ink)}
+.cal-head{display:flex;justify-content:space-between;align-items:center}
+.cal-head strong{font-size:15px}
+.cal-nav{width:44px;height:44px;border:0;border-radius:10px;background:var(--soft);display:grid;place-items:center}
+.cal-nav::before{content:'';width:8px;height:8px;border:solid var(--ink);border-width:2px 0 0 2px;rotate:-45deg}
+.cal-nav.next::before{rotate:135deg}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:6px;text-align:center;font-variant-numeric:tabular-nums}
+.cal-week{font-size:12px;color:var(--muted);padding:4px 0}
+.cal-day{min-height:40px;border:0;border-radius:8px;background:none;font-size:15px}
+.cal-day:hover{background:var(--soft)}
+.cal-day.today{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cal-day[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:700}
+.cal-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+/* Own colour choice. */
+.swatches{border:0;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px}
+.swatches label{position:relative;height:44px;border-radius:10px;box-shadow:inset 0 0 0 1px rgb(32 32 40 / .15);cursor:pointer}
+.swatches input{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}
+.swatches label:has(:checked){outline:3px solid var(--ink);outline-offset:2px}
+.swatches label:has(:focus-visible){outline:3px solid #2e5e8c;outline-offset:2px}
+.hex{display:flex;gap:8px;align-items:center;margin-top:8px}
+.hex i{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--line)}

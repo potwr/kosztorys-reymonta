@@ -14,16 +14,19 @@ export type Payment = { id: string; name: string; amount: number; trigger_text: 
 export type Settings = { id: number; budget: number }
 export type Data = { categories: Category[]; items: Item[]; variants: Variant[]; payments: Payment[]; settings: Settings }
 export type Table = 'categories' | 'items' | 'variants' | 'payments' | 'settings'
+export type Preview = { image: string | null; title: string | null; price: number | null }
 export type Actions = {
   /** Insert (no id) or update (with id). Resolves false and shows an error banner on failure. */
   save: <T extends object>(table: Table, row: T) => Promise<boolean>
+  /** Insert that returns the new row's id, or null after showing an error banner. */
+  create: <T extends object>(table: Table, row: T) => Promise<string | null>
   /** Soft delete: sets deleted_at. */
   remove: (table: Exclude<Table, 'settings'>, id: string) => Promise<boolean>
   restore: (table: Exclude<Table, 'settings'>, id: string) => Promise<boolean>
   /** Writes position 1..n in the given order. Resolves false and shows an error banner on failure. */
   reorder: (table: 'categories', ids: string[]) => Promise<boolean>
-  /** Product photo URL read from a shop page, or null. */
-  fetchImage: (url: string) => Promise<string | null>
+  /** Photo, name and price read from a shop page, or null when the page could not be asked. */
+  fetchPreview: (url: string) => Promise<Preview | null>
 }
 /** `data` holds live rows only (not deleted, parents not deleted). `all` includes deleted ones, for the trash. */
 export type ViewProps = { data: Data; all: Data; actions: Actions }

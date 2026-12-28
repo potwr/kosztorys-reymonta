@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { summarize } from '../lib/calc'
 import { parseAmount, zlExact } from '../lib/format'
 import type { Payment, ViewProps } from '../types'
+import { DateField } from '../ui/DateField'
+import { Field } from '../ui/Field'
 import { Sheet } from '../ui/Sheet'
+import { useErrors } from '../ui/useErrors'
 import './payments.css'
 
 type Actions = ViewProps['actions']
@@ -109,33 +112,31 @@ function PaymentSheet({ payment, position, actions, onClose }: {
   actions: Actions
   onClose: () => void
 }) {
-  const [name, setName] = useState(payment?.name ?? '')
-  const [amount, setAmount] = useState(payment ? amountInput(payment.amount) : '')
-  const [trigger, setTrigger] = useState(payment?.trigger_text ?? '')
-  const [due, setDue] = useState(payment?.due_date ?? '')
-  const [paid, setPaid] = useState(payment?.paid ?? false)
+  const [start] = useState(() => ({
+    name: payment?.name ?? '', amount: payment ? amountInput(payment.amount) : '',
+    trigger: payment?.trigger_text ?? '', due: payment?.due_date ?? '', paid: payment?.paid ?? false,
+  }))
+  const [f, setF] = useState(start)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const { errors, check, root } = useErrors<'name' | 'amount'>()
+  const set = (patch: Partial<typeof start>) => setF((prev) => ({ ...prev, ...patch }))
 
   const save = async () => {
-    const parsed = parseAmount(amount)
-    if (!name.trim()) {
-      setError('Podaj nazwę płatności.')
-      return
-    }
-    if (parsed === null) {
-      setError('Podaj kwotę, np. 1234,56.')
-      return
-    }
-    setError('')
+    if (busy) return
+    const parsed = parseAmount(f.amount)
+    const valid = check({
+      name: !f.name.trim() && 'Podaj nazwę płatności.',
+      amount: parsed === null && 'Podaj kwotę, np. 1234,56.',
+    })
+    if (!valid) return
     setBusy(true)
     const ok = await actions.save('payments', {
       ...(payment ? { id: payment.id } : { position }),
-      name: name.trim(),
+      name: f.name.trim(),
       amount: parsed,
-      trigger_text: trigger.trim() || null,
-      due_date: due || null,
-      paid,
+      trigger_text: f.trigger.trim() || null,
+      due_date: f.due || null,
+      paid: f.paid,
     })
     setBusy(false)
     if (ok) onClose()
@@ -150,33 +151,29 @@ function PaymentSheet({ payment, position, actions, onClose }: {
   }
 
   return (
-    <Sheet title={payment ? 'Płatność' : 'Nowa płatność'} onClose={onClose}>
-      <label className="field">
-        <span>Nazwa</span>
-        <input value={name} required onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label className="field">
-        <span>Kwota (zł)</span>
-        <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      </label>
-      <label className="field">
-        <span>Warunek płatności</span>
-        <input value={trigger} onChange={(e) => setTrigger(e.target.value)} />
-      </label>
-      <label className="field">
-        <span>Termin</span>
-        <input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-      </label>
-      <label className="check">
-        <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
-        Zapłacone
-      </label>
-      {error && <p className="notice" role="alert">{error}</p>}
-      <div className="wrap pay-actions">
-        <button type="button" className="btn" disabled={busy} onClick={() => void save()}>Zapisz</button>
-        {payment && (
-          <button type="button" className="btn danger" disabled={busy} onClick={() => void remove()}>Usuń (do kosza)</button>
-        )}
+    <Sheet
+      title={payment ? 'Płatność' : 'Nowa płatność'}
+      onClose={onClose}
+      onSubmit={() => void save()}
+      dirty={JSON.stringify(f) !== JSON.stringify(start)}
+      footer={<button type="submit" className="btn" disabled={busy}>Zapisz</button>}
+    >
+      <div ref={root}>
+        <Field label="Nazwa" error={errors.name}>
+          <input value={f.name} aria-invalid={!!errors.name} onChange={(e) => set({ name: e.target.value })} />
+        </Field>
+        <Field label="Kwota (zł)" error={errors.amount}>
+          <input inputMode="decimal" value={f.amount} aria-invalid={!!errors.amount} onChange={(e) => set({ amount: e.target.value })} />
+        </Field>
+        <Field label="Warunek płatności">
+          <input value={f.trigger} onChange={(e) => set({ trigger: e.target.value })} />
+        </Field>
+        <DateField label="Termin" value={f.due} onChange={(due) => set({ due })} />
+        <label className="check">
+          <input type="checkbox" checked={f.paid} onChange={(e) => set({ paid: e.target.checked })} />
+          Zapłacone
+        </label>
+        {payment && <button type="button" className="btn danger sheet-delete" disabled={busy} onClick={() => void remove()}>Usuń (do kosza)</button>}
       </div>
     </Sheet>
   )

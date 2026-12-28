@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient, type RealtimeChannel } from '@supabase/supabase-js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SUPABASE_KEY, SUPABASE_URL } from './config'
-import type { Actions, Data } from './types'
+import type { Actions, Data, Preview } from './types'
 
 const STORAGE = 'kosztorys-pass'
 
@@ -97,6 +97,11 @@ export function useStore(key: string) {
         const { error, data } = await query
         return done(error?.message ?? (data?.length ? undefined : 'brak dostępu do wiersza'))
       },
+      create: async (table, row) => {
+        const { error, data } = await db.from(table).insert(row).select('id')
+        const ok = await done(error?.message ?? (data?.length ? undefined : 'brak dostępu do wiersza'))
+        return ok ? String(data![0].id) : null
+      },
       remove: async (table, id) => done((await db.from(table).update({ deleted_at: new Date().toISOString() }).eq('id', id)).error?.message),
       restore: async (table, id) => done((await db.from(table).update({ deleted_at: null }).eq('id', id)).error?.message),
       reorder: async (table, ids) => {
@@ -107,9 +112,12 @@ export function useStore(key: string) {
         await reload()
         return done(failed.error?.message ?? 'brak dostępu do wiersza')
       },
-      fetchImage: async (url) => {
+      fetchPreview: async (url) => {
         const { data, error } = await db.functions.invoke('og-image', { body: { url }, headers: { 'x-app-key': key } })
-        return error ? null : ((data as { image: string | null }).image ?? null)
+        if (error) return null
+        // An older deployed function answers with the image only.
+        const found = data as Partial<Preview>
+        return { image: found.image ?? null, title: found.title ?? null, price: found.price ?? null }
       },
     }
   }, [db, key, reload])

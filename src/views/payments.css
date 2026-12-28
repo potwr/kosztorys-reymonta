@@ -5,7 +5,6 @@
 .pay-main strong{font-weight:600}
 .pay-overdue,.pay-overdue small{color:var(--bad)}
 .pay-add{margin-top:12px}
-.pay-actions{margin-top:18px}
 
 @media (min-width:960px){
   .pay-root{display:grid;grid-template-columns:340px minmax(0,1fr);align-items:start}

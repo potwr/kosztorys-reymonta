@@ -3,7 +3,9 @@ import { itemRange, summarize } from '../lib/calc'
 import { positions, zl, zlRange } from '../lib/format'
 import type { Category, Item, ViewProps, Variant } from '../types'
 import { ItemSheet } from './costs/ItemSheet'
-import { Photo, STATUS, priceText, textOn } from './costs/shared'
+import { VariantForm } from './costs/VariantForm'
+import { VariantThumb } from './costs/VariantThumb'
+import { STATUS, textOn } from './costs/shared'
 import './costs.css'
 
 type Sum = ReturnType<typeof summarize>
@@ -12,6 +14,7 @@ type Sum = ReturnType<typeof summarize>
 export function CostsView({ data, actions }: ViewProps) {
   const [room, setRoom] = useState<string | null>(null)
   const [editor, setEditor] = useState<{ itemId: string | null; categoryId: string | null } | null>(null)
+  const [variantEdit, setVariantEdit] = useState<{ variant: Variant; unit: string | null } | null>(null)
   const { categories, items, variants, settings } = data
 
   const rooms = useMemo(
@@ -42,7 +45,8 @@ export function CostsView({ data, actions }: ViewProps) {
           <p className={over ? 'big num bad' : 'big num'}>{zl(Math.abs(left))}</p>
           <p className="sub">Razem {zl(total.mid)}, widełki {zlRange(total.min, total.max)}</p>
           <div className="fan" aria-hidden="true">
-            {categories.map((c) => (
+            {/* A zero-width segment would still take a gap, doubling the space between its neighbours. */}
+            {categories.filter((c) => sums.get(c.id)!.mid > 0).map((c) => (
               <i key={c.id} title={c.name} style={{ width: pct(sums.get(c.id)!.mid), background: c.color }} />
             ))}
             {left > 0 && <i className="rest" style={{ width: pct(left) }} />}
@@ -72,6 +76,7 @@ export function CostsView({ data, actions }: ViewProps) {
             variants={variants}
             onOpen={(itemId) => setEditor({ itemId, categoryId: null })}
             onAdd={() => setEditor({ itemId: null, categoryId: c.id })}
+            onEditVariant={(variant, unit) => setVariantEdit({ variant, unit })}
           />
         ))}
       </div>
@@ -85,13 +90,25 @@ export function CostsView({ data, actions }: ViewProps) {
           onClose={() => setEditor(null)}
         />
       )}
+
+      {variantEdit && (
+        <VariantForm
+          key={variantEdit.variant.id}
+          itemId={variantEdit.variant.item_id}
+          unit={variantEdit.unit}
+          initial={variantEdit.variant}
+          actions={actions}
+          onDone={() => setVariantEdit(null)}
+        />
+      )}
     </div>
   )
 }
 
-function Band({ category, shown, sum, variants, onOpen, onAdd }: {
+function Band({ category, shown, sum, variants, onOpen, onAdd, onEditVariant }: {
   category: Category; shown: Item[]; sum: Sum; variants: Variant[]
   onOpen: (itemId: string) => void; onAdd: () => void
+  onEditVariant: (variant: Variant, unit: string | null) => void
 }) {
   return (
     <section className="swatch" style={{ background: category.color, color: textOn(category.color) }}>
@@ -101,7 +118,7 @@ function Band({ category, shown, sum, variants, onOpen, onAdd }: {
       </div>
       {shown.length > 0 && (
         <div className="card">
-          {shown.map((i) => <ItemRow key={i.id} item={i} variants={variants} onOpen={() => onOpen(i.id)} />)}
+          {shown.map((i) => <ItemRow key={i.id} item={i} variants={variants} onOpen={() => onOpen(i.id)} onEditVariant={(v) => onEditVariant(v, i.unit)} />)}
         </div>
       )}
       <button type="button" className="add-item" onClick={onAdd}>+ Dodaj pozycję</button>
@@ -109,7 +126,9 @@ function Band({ category, shown, sum, variants, onOpen, onAdd }: {
   )
 }
 
-function ItemRow({ item, variants, onOpen }: { item: Item; variants: Variant[]; onOpen: () => void }) {
+function ItemRow({ item, variants, onOpen, onEditVariant }: {
+  item: Item; variants: Variant[]; onOpen: () => void; onEditVariant: (variant: Variant) => void
+}) {
   const own = variants.filter((v) => v.item_id === item.id)
   const range = itemRange(item, own)
   const meta = [
@@ -128,12 +147,7 @@ function ItemRow({ item, variants, onOpen }: { item: Item; variants: Variant[]; 
       </button>
       {own.length > 0 && (
         <div className="vars">
-          {own.map((v) => (
-            <div key={v.id} className={v.selected ? 'vth on' : 'vth'}>
-              <Photo key={v.image_url ?? ''} src={v.image_url} />
-              <span>{v.name}, {priceText(v.price_min, v.price_max)}</span>
-            </div>
-          ))}
+          {own.map((v) => <VariantThumb key={v.id} variant={v} onEdit={() => onEditVariant(v)} />)}
         </div>
       )}
     </div>
