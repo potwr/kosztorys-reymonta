@@ -10,6 +10,11 @@ import './costs.css'
 
 type Sum = ReturnType<typeof summarize>
 
+const goTo = (id: string) => {
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  document.getElementById(`cat-${id}`)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' })
+}
+
 /** Koszty: budget header with swatch fan bar, filters, one colour band per category. */
 export function CostsView({ data, actions }: ViewProps) {
   const [room, setRoom] = useState<string | null>(null)
@@ -63,6 +68,11 @@ export function CostsView({ data, actions }: ViewProps) {
             </div>
           )}
           {total.unpriced > 0 && <p className="notice">{positions(total.unpriced)} bez wyceny</p>}
+          <nav className="toc" aria-label="Spis treści">
+            {categories.map((c) => (
+              <button key={c.id} type="button" style={{ background: c.color, color: textOn(c.color) }} onClick={() => goTo(c.id)}>{c.name}</button>
+            ))}
+          </nav>
         </div>
       </div>
 
@@ -111,7 +121,7 @@ function Band({ category, shown, sum, variants, onOpen, onAdd, onEditVariant }: 
   onEditVariant: (variant: Variant, unit: string | null) => void
 }) {
   return (
-    <section className="swatch" style={{ background: category.color, color: textOn(category.color) }}>
+    <section id={`cat-${category.id}`} className="swatch" style={{ background: category.color, color: textOn(category.color) }}>
       <div className="row band-head">
         <h2>{category.name}</h2>
         <span className="num">{zlRange(sum.min, sum.max)}</span>

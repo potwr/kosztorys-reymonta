@@ -11,6 +11,8 @@
 .chips-row{display:flex;gap:8px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
 .chips-row .chip{white-space:nowrap}
 .c-body .notice{margin-top:12px}
+.toc{display:grid;gap:4px;margin:14px 0}
+.toc button{border:0;border-radius:6px;padding:4px 10px;min-height:28px;text-align:left;font-size:13px;overflow-wrap:anywhere}
 .swatch{padding-bottom:18px}
 .band-head{font-size:19px;font-weight:600}
 .band-head h2{font-size:19px;font-weight:600}
